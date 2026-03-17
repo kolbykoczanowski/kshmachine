@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KSH MACHINE</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #080808;
+  --surface: #0F0F0F;
+  --card: #111;
+  --border: #1E1E1E;
+  --border2: #2A2A2A;
+  --green: #00FF94;
+  --red: #FF0055;
+  --cyan: #00CCFF;
+  --orange: #FF6B00;
+  --yellow: #FFE500;
+  --text: #BBBBBB;
+  --dim: #444;
+  --dimmer: #2A2A2A;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Share Tech Mono', monospace;
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: crosshair;
+}
+
+/* CRT scanline overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.06) 2px,
+    rgba(0,0,0,0.06) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ─── HEADER ─── */
+header {
+  padding: 56px 72px 44px;
+  border-bottom: 1px solid var(--border2);
+  display: flex;
+  align-items: flex-end;
+  gap: 48px;
+  position: relative;
+  overflow: hidden;
+}
+
+header::before {
+  content: '';
+  position: absolute;
+  top: -100px;
+  right: -100px;
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(0,255,148,0.04) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.header-left { flex: 1; }
+
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.4em;
+  color: var(--dim);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
+
+h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 112px;
+  line-height: 0.85;
+  color: #FFF;
+  letter-spacing: 0.02em;
+}
+
+h1 em {
+  color: var(--green);
+  font-style: normal;
+  text-shadow: 0 0 40px rgba(0,255,148,0.4);
+}
+
+.header-desc {
+  margin-top: 20px;
+  font-size: 11px;
+  color: var(--dim);
+  letter-spacing: 0.15em;
+  line-height: 1.8;
+  max-width: 320px;
+}
+
+.header-right {
+  text-align: right;
+  padding-bottom: 8px;
+}
+
+.version-tag {
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.3em;
+  border: 1px solid var(--border2);
+  padding: 6px 14px;
+  display: inline-block;
+  margin-bottom: 8px;
+}
+
+.status-line {
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.2em;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  margin-right: 6px;
+  box-shadow: 0 0 6px var(--green);
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* ─── GLOBAL BAR ─── */
+.global-bar {
+  padding: 14px 72px;
+  border-bottom: 1px solid var(--border2);
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  background: var(--surface);
+}
+
+.gb-label {
+  font-size: 9px;
+  color: var(--dim);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.gb-val {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 28px;
+  color: var(--green);
+  min-width: 56px;
+  text-shadow: 0 0 20px rgba(0,255,148,0.3);
+}
+
+input[type=range] {
+  -webkit-appearance: none;
+  width: 160px;
+  height: 2px;
+  background: var(--border2);
+  outline: none;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 10px;
+  height: 10px;
+  background: var(--green);
+  cursor: pointer;
+  box-shadow: 0 0 8px var(--green);
+}
+
+.gb-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border2);
+  flex-shrink: 0;
+}
+
+.gb-info {
+  font-size: 10px;
+  color: var(--dimmer);
+  letter-spacing: 0.2em;
+  margin-left: auto;
+}
+
+/* ─── PATTERN GRID ─── */
+.patterns {
+  padding: 40px 72px 60px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+/* ─── PATTERN CARD ─── */
+.pattern-card {
+  background: var(--card);
+  border: 1px solid var(--border2);
+  padding: 24px 24px 20px;
+  position: relative;
+  transition: border-color 0.15s;
+}
+
+.pattern-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: box-shadow 0.3s;
+}
+
+.pattern-card.playing {
+  border-color: var(--accent-color);
+}
+
+.pattern-card.playing::before {
+  box-shadow: 0 0 30px -10px var(--accent-color) inset;
+}
+
+/* rec blink */
+.rec-tag {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  font-size: 9px;
+  color: var(--red);
+  letter-spacing: 0.25em;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.pattern-card.playing .rec-tag {
+  opacity: 1;
+  animation: blink 1s step-end infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.card-header {
+  margin-bottom: 16px;
+}
+
+.pattern-name {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 40px;
+  color: #FFF;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.pattern-name .accent {
+  color: var(--accent-color);
+  text-shadow: 0 0 20px var(--accent-color);
+}
+
+.pattern-meta {
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.25em;
+  margin-top: 2px;
+}
+
+/* ─── DRUM GRID ─── */
+.drum-section { margin-bottom: 14px; }
+
+.step-ruler {
+  display: grid;
+  grid-template-columns: 36px repeat(16, 1fr);
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+.ruler-lbl { font-size: 0; }
+.ruler-num {
+  font-size: 8px;
+  color: #222;
+  text-align: center;
+}
+.ruler-num.beat { color: #333; }
+
+.drum-row {
+  display: grid;
+  grid-template-columns: 36px repeat(16, 1fr);
+  gap: 2px;
+  margin-bottom: 2px;
+}
+
+.row-lbl {
+  font-size: 9px;
+  color: var(--dim);
+  letter-spacing: 0.1em;
+  display: flex;
+  align-items: center;
+  padding-right: 4px;
+}
+
+.cell {
+  height: 26px;
+  background: #141414;
+  border: 1px solid #181818;
+  position: relative;
+  transition: background 0.04s;
+}
+
+/* Beat group dividers */
+.cell[data-step="0"],
+.cell[data-step="4"],
+.cell[data-step="8"],
+.cell[data-step="12"] {
+  border-left-color: #2A2A2A;
+}
+
+/* Active cell states */
+.cell.lit-kick {
+  background: var(--green);
+  box-shadow: 0 0 6px rgba(0,255,148,0.6);
+}
+.cell.lit-snare {
+  background: var(--red);
+  box-shadow: 0 0 6px rgba(255,0,85,0.6);
+}
+.cell.lit-hat {
+  background: var(--cyan);
+  box-shadow: 0 0 6px rgba(0,204,255,0.5);
+}
+
+/* Current step cursor */
+.cell.cursor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid rgba(255,255,255,0.5);
+  pointer-events: none;
+}
+
+.cell.cursor.lit-kick::after,
+.cell.cursor.lit-snare::after,
+.cell.cursor.lit-hat::after {
+  border-color: rgba(255,255,255,0.9);
+}
+
+/* ─── CARD CONTROLS ─── */
+.card-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+}
+
+.btn-play {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  border: none;
+  padding: 8px 20px;
+  cursor: pointer;
+  background: var(--accent-color);
+  color: #000;
+  transition: opacity 0.1s, transform 0.1s;
+  line-height: 1;
+}
+
+.btn-play:hover { opacity: 0.85; transform: translateY(-1px); }
+.btn-play:active { transform: translateY(0); }
+
+.btn-stop {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  border: 1px solid var(--border2);
+  padding: 8px 16px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--dim);
+  transition: color 0.1s, border-color 0.1s;
+  line-height: 1;
+}
+
+.btn-stop:hover { color: var(--red); border-color: var(--red); }
+
+.card-bpm {
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.2em;
+  margin-left: 4px;
+}
+
+.step-counter {
+  margin-left: auto;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 24px;
+  color: var(--dimmer);
+  min-width: 44px;
+  text-align: right;
+  letter-spacing: 0.02em;
+  transition: color 0.2s;
+}
+
+.pattern-card.playing .step-counter {
+  color: var(--accent-color);
+}
+
+/* ─── INFO STRIP ─── */
+.info-strip {
+  margin-top: 8px;
+  padding: 10px 14px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--accent-color);
+}
+
+.info-strip p {
+  font-size: 11px;
+  color: var(--dim);
+  line-height: 1.7;
+  letter-spacing: 0.04em;
+}
+
+.info-strip strong {
+  color: var(--accent-color);
+  font-weight: normal;
+}
+
+/* ─── FOOTER ─── */
+footer {
+  padding: 28px 72px;
+  border-top: 1px solid var(--border2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.footer-left {
+  font-size: 9px;
+  color: var(--dimmer);
+  letter-spacing: 0.3em;
+}
+
+.footer-right {
+  font-size: 9px;
+  color: var(--dimmer);
+  letter-spacing: 0.2em;
+}
+
+/* ─── MUTE BUTTON ─── */
+.btn-mute {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 0.15em;
+  border: 1px solid #2A2A2A;
+  padding: 0 5px;
+  height: 26px;
+  cursor: pointer;
+  background: #161616;
+  color: #444;
+  transition: all 0.1s;
+  line-height: 1;
+  width: 36px;
+  text-align: center;
+}
+.btn-mute:hover { border-color: #555; color: #888; }
+.btn-mute.muted {
+  background: #330010;
+  border-color: var(--red);
+  color: var(--red);
+  box-shadow: 0 0 6px rgba(255,0,85,0.3) inset;
+}
+
+/* ─── KNOB SLIDERS (Swing / Humanize) ─── */
+.knob-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.knob-label {
+  font-size: 9px;
+  color: var(--dim);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+.knob-val {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 22px;
+  color: var(--yellow);
+  min-width: 40px;
+  text-align: center;
+  text-shadow: 0 0 12px rgba(255,229,0,0.25);
+}
+input.knob-range {
+  width: 100px;
+  height: 2px;
+  background: var(--border2);
+}
+input.knob-range::-webkit-slider-thumb {
+  background: var(--yellow);
+  box-shadow: 0 0 6px var(--yellow);
+}
+
+/* ─── MIDI EXPORT BUTTON ─── */
+.btn-midi {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  border: 1px solid #2A2A2A;
+  padding: 8px 14px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--dim);
+  transition: color 0.1s, border-color 0.1s;
+  line-height: 1;
+  margin-left: 6px;
+}
+.btn-midi:hover { color: var(--yellow); border-color: var(--yellow); }
+.btn-midi:active { background: rgba(255,229,0,0.06); }
+
+/* ─── LOCK GROOVE BUTTON ─── */
+#lockGrooveBtn {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  border: 1px solid var(--border2);
+  padding: 6px 12px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--dim);
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+#lockGrooveBtn:hover { border-color: var(--yellow); color: var(--yellow); }
+#lockGrooveBtn.locked {
+  border-color: var(--yellow);
+  color: #000;
+  background: var(--yellow);
+  box-shadow: 0 0 10px rgba(255,229,0,0.3);
+}
+
+/* ─── FLASH ANIMATION ─── */
+@keyframes cell-flash {
+  0% { opacity: 1.2; }
+  100% { opacity: 1; }
+}
+.cell.flash { animation: cell-flash 0.08s ease-out; }
+
+/* ─── MOBILE RESPONSIVE ─── */
+@media (max-width: 768px) {
+  header {
+    padding: 32px 20px 24px;
+    flex-direction: column;
+    gap: 16px;
+  }
+  h1 { font-size: 64px; }
+  .header-right { text-align: left; }
+
+  .global-bar {
+    padding: 12px 16px;
+    flex-wrap: wrap;
+    gap: 14px;
+    row-gap: 10px;
+  }
+  .gb-sep { display: none; }
+  .gb-info { display: none; }
+  .gb-val { font-size: 22px; min-width: 40px; }
+  input[type=range] { width: 110px; }
+  input.knob-range { width: 80px; }
+  #lockGrooveBtn { font-size: 8px; padding: 5px 10px; }
+
+  .patterns {
+    padding: 20px 12px 40px;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .pattern-card { padding: 16px 12px 14px; }
+  .pattern-name { font-size: 30px; }
+
+  .step-ruler {
+    grid-template-columns: 28px repeat(16, 1fr);
+  }
+  .drum-row {
+    grid-template-columns: 28px repeat(16, 1fr);
+  }
+  .btn-mute { width: 28px; font-size: 7px; padding: 0 2px; }
+  .cell { height: 20px; }
+  .ruler-num { font-size: 6px; }
+
+  .card-controls { flex-wrap: wrap; gap: 6px; }
+  .btn-play { font-size: 15px; padding: 7px 14px; }
+  .btn-stop { font-size: 15px; padding: 7px 12px; }
+  .btn-midi { font-size: 13px; padding: 7px 10px; }
+  .card-bpm { font-size: 9px; }
+  .step-counter { font-size: 18px; }
+
+  .info-strip p { font-size: 10px; }
+
+  footer {
+    padding: 20px 16px;
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+  }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="eyebrow">808 PATTERN LIBRARY / V2.0</div>
+    <h1>KSH<br><em>MACHINE</em></h1>
+    <p class="header-desc">
+      TWELVE CLASSIC GROOVES.<br>
+      CLICK PLAY TO TRIGGER A LIVE<br>
+      1-BAR 808 LOOP IN YOUR BROWSER.
+    </p>
+  </div>
+  <div class="header-right">
+    <div class="version-tag">SYNTH ENGINE: TONE.JS</div>
+    <div class="status-line"><span class="status-dot"></span>WEB AUDIO API READY</div>
+  </div>
+</header>
+
+<div class="global-bar">
+  <span class="gb-label">MASTER BPM</span>
+  <span class="gb-val" id="globalBpmDisplay">120</span>
+  <input type="range" id="globalBpm" min="60" max="220" value="120">
+  <div class="gb-sep"></div>
+  <div class="knob-group">
+    <span class="knob-label">SWING</span>
+    <span class="knob-val" id="swingDisplay">0%</span>
+    <input type="range" id="swingKnob" class="knob-range" min="0" max="100" value="0">
+  </div>
+  <div class="gb-sep"></div>
+  <div class="knob-group">
+    <span class="knob-label">HUMANIZE</span>
+    <span class="knob-val" id="humanizeDisplay">0%</span>
+    <input type="range" id="humanizeKnob" class="knob-range" min="0" max="100" value="0">
+  </div>
+  <button id="lockGrooveBtn" onclick="toggleLockGroove()" title="Lock groove: repeat same feel every bar">LOCK GROOVE</button>
+  <div class="gb-sep"></div>
+  <span class="gb-label">RESOLUTION</span>
+  <span class="gb-val" style="color:var(--text);font-size:18px;">16TH NOTE</span>
+  <div class="gb-sep"></div>
+  <span class="gb-label">BARS</span>
+  <span class="gb-val" style="color:var(--text);font-size:18px;">1</span>
+  <span class="gb-info">CLICK ANY PATTERN TO AUDITION →</span>
+</div>
+
+<div class="patterns" id="patternGrid"></div>
+
+<footer>
+  <div class="footer-left">KSH MACHINE © 2026 / ALL SOUNDS GENERATED IN BROWSER</div>
+  <div class="footer-right">K = KICK / S = SNARE / H = HI-HAT</div>
+</footer>
+
+<script>
+// ─── PATTERN DATA ──────────────────────────────────────────────────────────────
+const PATTERNS = [
+  {
+    id: 'bossa',
+    name: 'BOSSA',
+    accent: 'NOVA',
+    color: '#00FF94',
+    bpm: 128,
+    metaLabel: '120–140 BPM / BRAZILIAN COOL',
+    kick:  [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,1,0],
+    snare: [1,0,0,0, 0,0,1,0, 0,0,0,0, 1,0,0,0],
+    hihat: [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+    info: '<strong>KICK:</strong> Dotted-eighth feel — the hypnotic heartbeat of Brazilian music. <strong>SNARE:</strong> Clave-based cross-stick pattern for rhythmic counterpoint. <strong>HI-HAT:</strong> Straight 8ths act as the metronome. Keep velocities subtle.',
+  },
+  {
+    id: 'samba',
+    name: 'SAMBA',
+    accent: 'CARNIVAL',
+    color: '#FF0055',
+    bpm: 190,
+    metaLabel: '180–200 BPM / CARNIVAL HEAT',
+    kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,1,0],
+    snare: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,1],
+    hihat: [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+    info: '<strong>KICK:</strong> Aggressive downbeat driven — forward momentum at all times. <strong>SNARE:</strong> More frequent hits with a flam on beat 4. <strong>HI-HAT:</strong> Straight 8ths, higher velocity than Bossa. Add shaker or agogo for full Samba.',
+  },
+  {
+    id: 'boombap',
+    name: 'BOOM',
+    accent: 'BAP',
+    color: '#00CCFF',
+    bpm: 90,
+    metaLabel: '85–95 BPM / NYC HIP HOP',
+    kick:  [1,0,0,0, 0,0,0,1, 0,0,1,0, 0,0,0,0],
+    snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+    hihat: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+    info: '<strong>KICK:</strong> Syncopated pattern lands on beat 1 with anticipation into beat 2. <strong>SNARE:</strong> Hard on 2 and 4 — this is the backbone. <strong>HI-HAT:</strong> Off-beat 8th notes give that swing. Layer with a sampled break for authenticity.',
+  },
+  {
+    id: 'afrobeat',
+    name: 'AFRO',
+    accent: 'BEAT',
+    color: '#FF6B00',
+    bpm: 105,
+    metaLabel: '100–115 BPM / WEST AFRICAN GROOVE',
+    kick:  [1,0,0,1, 0,0,1,0, 0,1,0,0, 1,0,0,0],
+    snare: [0,0,0,0, 1,0,0,1, 0,0,0,0, 1,0,0,0],
+    hihat: [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+    info: '<strong>KICK:</strong> Polyrhythmic cross-pattern — feels like two drums talking. <strong>SNARE:</strong> Off-beat accents create syncopation over the downbeat. <strong>HI-HAT:</strong> 16th-note drive keeps energy relentless. Key is the FEEL between the grid.',
+  },
+  {
+    id: 'house',
+    name: 'HOUSE',
+    accent: 'FLOOR',
+    color: '#FFE500',
+    bpm: 126,
+    metaLabel: '122–130 BPM / FOUR-ON-THE-FLOOR',
+    kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+    snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+    hihat: [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+    info: '<strong>KICK:</strong> Four-on-the-floor — every quarter note, relentless and driving. This IS house music. <strong>SNARE:</strong> Clap on beats 2 and 4, usually layered with reverb. <strong>HI-HAT:</strong> 16th-note pulse creates the hypnotic shuffle. Open hat on the "and" of 2 and 4 for classic deep house.',
+  },
+  {
+    id: 'rock',
+    name: 'ROCK',
+    accent: 'SOLID',
+    color: '#FF3300',
+    bpm: 130,
+    metaLabel: '120–145 BPM / STRAIGHT ROCK',
+    kick:  [1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,1,0],
+    snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+    hihat: [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+    info: '<strong>KICK:</strong> Anchored on 1 and 3 with a late-bar anticipation — gives that push into the next phrase. <strong>SNARE:</strong> Hard backbeat on 2 and 4, hit it like you mean it. <strong>HI-HAT:</strong> Straight 8ths, the locomotive engine. Crack the hi-hat open for fills and builds.',
+  },
+  {
+    id: 'pop',
+    name: 'POP',
+    accent: 'HOOK',
+    color: '#FF69B4',
+    bpm: 110,
+    metaLabel: '100–120 BPM / MODERN POP',
+    kick:  [1,0,0,0, 0,0,1,0, 0,0,0,0, 1,0,0,0],
+    snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+    hihat: [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1],
+    info: '<strong>KICK:</strong> Syncopated — lands on 1, anticipates beat 3 with an "and" hit, then drives beat 4. Creates forward momentum without being busy. <strong>SNARE:</strong> Classic 2 and 4 backbeat with a clap layer. <strong>HI-HAT:</strong> 8th-note groove with a 16th-note fill tail into the turnaround.',
+  },
+  {
+    id: 'disco',
+    name: 'DISCO',
+    accent: 'FEVER',
+    color: '#CC44FF',
+    bpm: 118,
+    metaLabel: '110–125 BPM / SATURDAY NIGHT',
+    kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+    snare: [0,0,0,0, 1,0,1,0, 0,0,0,0, 1,0,1,0],
+    hihat: [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+    info: '<strong>KICK:</strong> Four-on-the-floor like house but with more swing. The bass guitar doubles it in real disco. <strong>SNARE:</strong> Backbeat on 2 and 4 with a ghost hit on the "and" — gives the pattern that rolling, orchestra-hit feel. <strong>HI-HAT:</strong> Open hat on every off-beat 8th — the signature disco shimmer.',
+  },
+  {
+    id: 'trap',
+    name: 'TRAP',
+    accent: 'HI-HAT',
+    color: '#AAFFF0',
+    bpm: 140,
+    metaLabel: '130–160 BPM / ATL TRAP',
+    kick:  [1,0,0,0, 0,0,0,0, 0,0,0,1, 0,0,0,0],
+    snare: [0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+    hihat: [1,1,0,1, 1,0,1,1, 0,1,1,0, 1,1,1,0],
+    info: '<strong>KICK:</strong> Sparse and sub-heavy — lands on 1 with a late surprise on the "a" of 3. The 808 bass usually handles the sub weight. <strong>SNARE:</strong> Hard snap on beat 3 only, maximum space around it for reverb to breathe. <strong>HI-HAT:</strong> Triplet roll pattern simulating 32nd-note trap hi-hat bursts — the signature of the genre.',
+  },
+  {
+    id: 'country',
+    name: 'COUNTRY',
+    accent: 'TWANG',
+    color: '#FFAA00',
+    bpm: 100,
+    metaLabel: '88–112 BPM / BOOM-CHICKA',
+    kick:  [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,0],
+    snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,1,0],
+    hihat: [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+    info: '<strong>KICK:</strong> "Boom-chicka" feel — kick on 1 with a syncopated "and" of 2 pushes the guitar rhythm. <strong>SNARE:</strong> 2 and 4 backbeat with a ghost on the "and" of 4 — gives the classic country shuffle. <strong>HI-HAT:</strong> Straight 8ths, often replaced by a shaker in acoustic country settings.',
+  },
+  {
+    id: 'jazz',
+    name: 'JAZZ',
+    accent: 'SWING',
+    color: '#4488FF',
+    bpm: 145,
+    metaLabel: '120–180 BPM / SWING FEEL',
+    kick:  [1,0,0,0, 0,0,0,0, 0,0,1,0, 0,0,0,0],
+    snare: [0,0,0,0, 0,1,0,0, 0,0,0,0, 0,1,0,0],
+    hihat: [1,0,1,0, 0,0,1,0, 1,0,1,0, 0,0,1,0],
+    info: '<strong>KICK:</strong> Feather the kick — soft hits on 1 and the "and" of 3. In jazz the kick suggests rather than drives. <strong>SNARE:</strong> Ghosted rim hits on the "e" of 2 and 4 imply the jazz backbeat without being heavy. <strong>HI-HAT (RIDE):</strong> Represents the ride cymbal jazz pattern — "ding-ding-da-ding" triplet swing feel.',
+  },
+  {
+    id: 'funk',
+    name: 'FUNK',
+    accent: 'POCKET',
+    color: '#FF44AA',
+    bpm: 100,
+    metaLabel: '92–108 BPM / ON THE ONE',
+    kick:  [1,0,0,0, 0,0,1,0, 0,0,0,1, 0,1,0,0],
+    snare: [0,0,0,0, 1,0,0,1, 0,0,1,0, 1,0,0,0],
+    hihat: [1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1],
+    info: '<strong>KICK:</strong> James Brown-style syncopation — "ON THE ONE" anchored at beat 1 with a complex tail that pulls against the snare. <strong>SNARE:</strong> Scattered ghost notes and accents that weave between the kick — this interplay IS the funk. <strong>HI-HAT:</strong> 16th-note grid is the foundation. The groove lives in the dynamics between hits.',
+  },
+];
+
+// ─── RENDER CARDS ──────────────────────────────────────────────────────────────
+const grid = document.getElementById('patternGrid');
+
+PATTERNS.forEach((p, pi) => {
+  const card = document.createElement('div');
+  card.className = 'pattern-card';
+  card.id = `card-${pi}`;
+  card.style.setProperty('--accent-color', p.color);
+
+  const stepRuler = Array.from({length:16}, (_,i) => {
+    const isBeat = i % 4 === 0;
+    return `<span class="ruler-num${isBeat?' beat':''}">${isBeat ? (i/4+1) : '·'}</span>`;
+  }).join('');
+
+  const mkRow = (hits, type, lbl) =>
+    `<div class="drum-row">
+      <button class="btn-mute" id="mute-${pi}-${type}" onclick="toggleMute(${pi},'${type}')">${lbl}</button>
+      ${hits.map((h,i) =>
+        `<div class="cell${h ? ` lit-${type}` : ''}" data-pattern="${pi}" data-type="${type}" data-step="${i}" id="cell-${pi}-${type}-${i}"></div>`
+      ).join('')}
+    </div>`;
+
+  card.innerHTML = `
+    <div class="rec-tag">● REC</div>
+    <div class="card-header">
+      <div class="pattern-name">${p.name} <span class="accent">${p.accent}</span></div>
+      <div class="pattern-meta">${p.metaLabel}</div>
+    </div>
+    <div class="drum-section">
+      <div class="step-ruler">
+        <span class="ruler-lbl"></span>
+        ${stepRuler}
+      </div>
+      ${mkRow(p.hihat, 'hat', 'HAT')}
+      ${mkRow(p.snare, 'snare', 'SNR')}
+      ${mkRow(p.kick, 'kick', 'KCK')}
+    </div>
+    <div class="card-controls">
+      <button class="btn-play" onclick="playPattern(${pi})" style="background:${p.color}">▶ PLAY</button>
+      <button class="btn-stop" onclick="stopPattern(${pi})">■ STOP</button>
+      <span class="card-bpm">${p.bpm} BPM</span>
+      <button class="btn-midi" onclick="exportMIDI(${pi})" title="Export 4-bar MIDI">⬇ MIDI</button>
+      <span class="step-counter" id="counter-${pi}">--</span>
+    </div>
+    <div class="info-strip" style="border-top-color:${p.color}">
+      <p>${p.info}</p>
+    </div>
+  `;
+
+  grid.appendChild(card);
+});
+
+// ─── MUTE STATE ───────────────────────────────────────────────────────────────
+// muteState[patternIdx][trackType] = true/false
+const muteState = {};
+PATTERNS.forEach((_, i) => {
+  muteState[i] = { kick: false, snare: false, hat: false };
+});
+
+function toggleMute(pi, type) {
+  muteState[pi][type] = !muteState[pi][type];
+  const btn = document.getElementById(`mute-${pi}-${type}`);
+  if (btn) btn.classList.toggle('muted', muteState[pi][type]);
+}
+
+// ─── AUDIO ENGINE ─────────────────────────────────────────────────────────────
+let audioReady = false;
+let kick808, snare808, hat808, snareFilter, hatFilter;
+let activeSeq = null;
+let activePatternIdx = null;
+
+async function initAudio() {
+  if (audioReady) return;
+  await Tone.start();
+
+  // 808 Kick — MembraneSynth for that deep thump
+  kick808 = new Tone.MembraneSynth({
+    pitchDecay: 0.08,
+    octaves: 9,
+    oscillator: { type: 'sine' },
+    envelope: { attack: 0.001, decay: 0.55, sustain: 0, release: 0.4, attackCurve: 'exponential' },
+  }).toDestination();
+  kick808.volume.value = -4;
+
+  // Snare — NoiseSynth through bandpass for body + snap
+  snareFilter = new Tone.Filter({ type: 'bandpass', frequency: 2200, Q: 1.2 }).toDestination();
+  const snareHigh = new Tone.Filter({ type: 'highpass', frequency: 1000 }).connect(snareFilter);
+  snare808 = new Tone.NoiseSynth({
+    noise: { type: 'white' },
+    envelope: { attack: 0.001, decay: 0.14, sustain: 0, release: 0.04 },
+  }).connect(snareHigh);
+  snare808.volume.value = -6;
+
+  // Hi-Hat — NoiseSynth through steep highpass
+  hatFilter = new Tone.Filter({ type: 'highpass', frequency: 9000, rolloff: -24 }).toDestination();
+  hat808 = new Tone.NoiseSynth({
+    noise: { type: 'white' },
+    envelope: { attack: 0.001, decay: 0.04, sustain: 0, release: 0.01 },
+  }).connect(hatFilter);
+  hat808.volume.value = -14;
+
+  audioReady = true;
+}
+
+// ─── PLAYBACK ─────────────────────────────────────────────────────────────────
+let currentStep = -1;
+let swingAmount = 0;
+let humanizeAmount = 0;
+let lockGroove = false;
+let grooveTable = null; // pre-generated per-step offsets when locked
+
+// Generate a groove table: 64 steps × { timingOffset, velKick, velSnare, velHat }
+// Timing: ±15ms max at full humanize. Velocity: 0.7–1.0 scalar range.
+function generateGrooveTable() {
+  return Array.from({ length: 64 }, () => ({
+    timing: (Math.random() - 0.5) * 0.03,  // ±15ms in seconds
+    velKick:  0.75 + Math.random() * 0.25,
+    velSnare: 0.75 + Math.random() * 0.25,
+    velHat:   0.55 + Math.random() * 0.45,  // hats vary more naturally
+  }));
+}
+
+function toggleLockGroove() {
+  lockGroove = !lockGroove;
+  const btn = document.getElementById('lockGrooveBtn');
+  btn.classList.toggle('locked', lockGroove);
+  btn.textContent = lockGroove ? '🔒 GROOVE LOCKED' : 'LOCK GROOVE';
+  // Regenerate table whenever toggling on so it's fresh
+  if (lockGroove) grooveTable = generateGrooveTable();
+}
+
+async function playPattern(idx) {
+  await initAudio();
+  stopAll();
+
+  const p = PATTERNS[idx];
+  globalBpmInput.value = p.bpm;
+  globalBpmDisplay.textContent = p.bpm;
+  Tone.Transport.bpm.value = p.bpm;
+  Tone.Transport.swing = swingAmount;
+  Tone.Transport.swingSubdivision = '16n';
+
+  activePatternIdx = idx;
+  currentStep = -1;
+
+  // Generate a fresh groove table for this play session if locked
+  if (lockGroove) grooveTable = generateGrooveTable();
+
+  const seq64kick  = [...p.kick,  ...p.kick,  ...p.kick,  ...p.kick];
+  const seq64snare = [...p.snare, ...p.snare, ...p.snare, ...p.snare];
+  const seq64hat   = [...p.hihat, ...p.hihat, ...p.hihat, ...p.hihat];
+
+  const steps = Array.from({ length: 64 }, (_, i) => i);
+
+  activeSeq = new Tone.Sequence((time, step) => {
+    const s16 = step % 16;
+
+    let timingOffset = 0;
+    let velKick = 1, velSnare = 1, velHat = 1;
+
+    if (humanizeAmount > 0) {
+      if (lockGroove) {
+        // Fixed groove: use the pre-generated table, loop over 16 steps
+        const row = grooveTable[s16];
+        timingOffset = row.timing * humanizeAmount;
+        velKick  = 1 - (1 - row.velKick)  * humanizeAmount;
+        velSnare = 1 - (1 - row.velSnare) * humanizeAmount;
+        velHat   = 1 - (1 - row.velHat)   * humanizeAmount;
+      } else {
+        // Free mode: new random values every step, every loop pass
+        timingOffset = (Math.random() - 0.5) * 0.03 * humanizeAmount;
+        velKick  = 1 - (1 - (0.75 + Math.random() * 0.25)) * humanizeAmount;
+        velSnare = 1 - (1 - (0.75 + Math.random() * 0.25)) * humanizeAmount;
+        velHat   = 1 - (1 - (0.55 + Math.random() * 0.45)) * humanizeAmount;
+      }
+    }
+
+    const t = time + timingOffset;
+
+    if (seq64kick[step]  && !muteState[idx].kick)
+      kick808.triggerAttackRelease('C1', '8n', t, velKick);
+    if (seq64snare[step] && !muteState[idx].snare)
+      snare808.triggerAttackRelease('16n', t, velSnare);
+    if (seq64hat[step]   && !muteState[idx].hat)
+      hat808.triggerAttackRelease('32n', t, velHat);
+
+    Tone.getDraw().schedule(() => {
+      clearCursors(idx);
+      highlightStep(idx, s16, {
+        kick:  seq64kick[step]  && !muteState[idx].kick,
+        snare: seq64snare[step] && !muteState[idx].snare,
+        hat:   seq64hat[step]   && !muteState[idx].hat,
+      });
+      const counter = document.getElementById(`counter-${idx}`);
+      if (counter) {
+        const bar = Math.floor(step / 16) + 1;
+        counter.textContent = `B${bar}.${s16 < 10 ? '0' : ''}${s16 + 1}`;
+      }
+    }, time);
+
+  }, steps, '16n');
+
+  activeSeq.loop = true;
+  activeSeq.start(0);
+  Tone.Transport.start();
+
+  document.getElementById(`card-${idx}`).classList.add('playing');
+}
+
+function stopPattern(idx) {
+  if (activePatternIdx !== idx) return;
+  stopAll();
+}
+
+function stopAll() {
+  if (activeSeq) {
+    activeSeq.stop();
+    activeSeq.dispose();
+    activeSeq = null;
+  }
+  Tone.Transport.stop();
+
+  if (activePatternIdx !== null) {
+    const card = document.getElementById(`card-${activePatternIdx}`);
+    if (card) card.classList.remove('playing');
+    clearCursors(activePatternIdx);
+    const counter = document.getElementById(`counter-${activePatternIdx}`);
+    if (counter) counter.textContent = '--';
+    activePatternIdx = null;
+  }
+}
+
+function clearCursors(pi) {
+  document.querySelectorAll(`[data-pattern="${pi}"].cursor`)
+    .forEach(c => c.classList.remove('cursor'));
+}
+
+function highlightStep(pi, step, hits) {
+  ['kick','snare','hat'].forEach(type => {
+    const el = document.getElementById(`cell-${pi}-${type}-${step}`);
+    if (!el) return;
+    el.classList.add('cursor');
+    if (hits[type]) {
+      el.classList.add('flash');
+      el.addEventListener('animationend', () => el.classList.remove('flash'), { once: true });
+    }
+  });
+}
+
+// ─── SWING KNOB ───────────────────────────────────────────────────────────────
+const swingKnob = document.getElementById('swingKnob');
+const swingDisplay = document.getElementById('swingDisplay');
+swingKnob.addEventListener('input', () => {
+  const v = +swingKnob.value;
+  swingAmount = v / 100;
+  swingDisplay.textContent = v + '%';
+  Tone.Transport.swing = swingAmount;
+  Tone.Transport.swingSubdivision = '16n';
+});
+
+// ─── HUMANIZE KNOB ────────────────────────────────────────────────────────────
+const humanizeKnob = document.getElementById('humanizeKnob');
+const humanizeDisplay = document.getElementById('humanizeDisplay');
+humanizeKnob.addEventListener('input', () => {
+  const v = +humanizeKnob.value;
+  humanizeAmount = v / 100;
+  humanizeDisplay.textContent = v + '%';
+});
+
+// ─── GLOBAL BPM SLIDER ────────────────────────────────────────────────────────
+const globalBpmInput = document.getElementById('globalBpm');
+const globalBpmDisplay = document.getElementById('globalBpmDisplay');
+
+globalBpmInput.addEventListener('input', () => {
+  const bpm = +globalBpmInput.value;
+  globalBpmDisplay.textContent = bpm;
+  Tone.Transport.bpm.value = bpm;
+  if (activePatternIdx !== null) {
+    const card = document.querySelector(`#card-${activePatternIdx} .card-bpm`);
+    if (card) card.textContent = bpm + ' BPM ★';
+  }
+});
+
+// ─── MIDI EXPORT ──────────────────────────────────────────────────────────────
+function exportMIDI(idx) {
+  const p = PATTERNS[idx];
+  const bpm = +globalBpmInput.value;
+  const ppqn = 96;
+  const ticksPerStep = ppqn / 4; // 16th note = 24 ticks
+  const mpqn = Math.round(60000000 / bpm); // microseconds per quarter note
+
+  // MIDI note mapping (GM drum channel = ch10, but we use ch1 note mapping)
+  const NOTE = { kick: 36, snare: 38, hat: 42 };
+  const VEL  = { kick: 100, snare: 82, hat: 64 };
+
+  // Build all note on/off events for 4 bars (64 steps)
+  const events = []; // { tick, type: 'on'|'off', note, vel }
+
+  for (let bar = 0; bar < 4; bar++) {
+    for (let s = 0; s < 16; s++) {
+      const step = bar * 16 + s;
+      const tick = step * ticksPerStep;
+
+      (['kick','snare','hat']).forEach(t => {
+        if (p[t === 'hat' ? 'hihat' : t][s]) {
+          events.push({ tick, type: 'on',  note: NOTE[t], vel: VEL[t] });
+          events.push({ tick: tick + ticksPerStep - 2, type: 'off', note: NOTE[t], vel: 0 });
+        }
+      });
+    }
+  }
+  // End of track marker
+  const totalTicks = 64 * ticksPerStep;
+  events.push({ tick: totalTicks, type: 'end' });
+
+  events.sort((a, b) => a.tick - b.tick || (a.type === 'off' ? -1 : 1));
+
+  // Variable-length quantity encoder
+  function vlq(n) {
+    const bytes = [];
+    bytes.unshift(n & 0x7F);
+    n >>= 7;
+    while (n > 0) { bytes.unshift((n & 0x7F) | 0x80); n >>= 7; }
+    return bytes;
+  }
+
+  // Build track bytes
+  const trackBytes = [];
+  let prevTick = 0;
+
+  // Tempo meta event at tick 0
+  const dt0 = vlq(0);
+  trackBytes.push(...dt0, 0xFF, 0x51, 0x03,
+    (mpqn >> 16) & 0xFF, (mpqn >> 8) & 0xFF, mpqn & 0xFF);
+
+  events.forEach(ev => {
+    const delta = vlq(ev.tick - prevTick);
+    prevTick = ev.tick;
+    if (ev.type === 'on') {
+      trackBytes.push(...delta, 0x99, ev.note, ev.vel); // ch10 note on
+    } else if (ev.type === 'off') {
+      trackBytes.push(...delta, 0x89, ev.note, 0);      // ch10 note off
+    } else if (ev.type === 'end') {
+      trackBytes.push(...delta, 0xFF, 0x2F, 0x00);      // end of track
+    }
+  });
+
+  // Helper: 32-bit big-endian
+  function u32(n) { return [(n>>24)&0xFF,(n>>16)&0xFF,(n>>8)&0xFF,n&0xFF]; }
+  function u16(n) { return [(n>>8)&0xFF, n&0xFF]; }
+
+  const header = [
+    0x4D,0x54,0x68,0x64, ...u32(6),   // MThd, length 6
+    ...u16(0),                          // format 0
+    ...u16(1),                          // 1 track
+    ...u16(ppqn),                       // ticks per quarter note
+  ];
+
+  const trackChunk = [
+    0x4D,0x54,0x72,0x6B,               // MTrk
+    ...u32(trackBytes.length),
+    ...trackBytes,
+  ];
+
+  const midiBytes = new Uint8Array([...header, ...trackChunk]);
+  const blob = new Blob([midiBytes], { type: 'audio/midi' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `808_${p.id}_${bpm}bpm.mid`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// Stop all on space
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); stopAll(); }
+});
+</script>
+</body>
+</html>
